@@ -1,50 +1,137 @@
-# Welcome to your Expo app 👋
+# MyMoney 💰
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación de finanzas personales desarrollada con React Native, Expo Go y NativeWind v4.
 
-## Get started
+## 🚀 Tecnologías
 
-1. Install dependencies
+- **React Native** - Framework para desarrollo móvil multiplataforma
+- **Expo** - Plataforma y herramientas para React Native
+- **Expo Router** - Sistema de navegación basado en archivos
+- **NativeWind v4** - Tailwind CSS para React Native
+- **TypeScript** - Tipado estático para JavaScript
 
-   ```bash
-   npm install
-   ```
+## 📋 Requisitos Previos
 
-2. Start the app
+Antes de comenzar, asegúrate de tener instalado:
 
-   ```bash
-   npx expo start
-   ```
+- [Node.js](https://nodejs.org/) (versión 18 o superior)
+- [npm](https://www.npmjs.com/) o [yarn](https://yarnpkg.com/)
+- [Expo Go](https://expo.dev/client) instalado en tu dispositivo móvil (iOS o Android)
 
-In the output, you'll find options to open the app in a
+## 🛠️ Instalación
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+### 1. Clonar e instalar dependencias
 
 ```bash
-npm run reset-project
+# Instalar dependencias
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### 2. Iniciar el servidor de desarrollo
 
-## Learn more
+```bash
+# Iniciar Expo
+npx expo start
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Luego, escanea el código QR con:
+- **iOS**: Cámara nativa o app Expo Go
+- **Android**: App Expo Go
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## 📁 Configuración de NativeWind v4
 
-## Join the community
+Este proyecto está configurado con NativeWind v4 siguiendo la [documentación oficial](https://www.nativewind.dev/docs/getting-started/installation). Los siguientes archivos fueron creados/modificados para la integración:
 
-Join our community of developers creating universal apps.
+### Archivos de Configuración Creados
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **`global.css`** - Archivo CSS con las directivas de Tailwind
+
+
+- **`tailwind.config.js`** - Configuración de Tailwind CSS con el preset de NativeWind
+
+- **`metro.config.js`** - Configuración de Metro bundler con NativeWind
+
+- **`css.d.ts`** - Definiciones de tipos TypeScript para NativeWind
+
+### Archivos Modificados
+
+- **`babel.config.js`** - Configurado con el preset de NativeWind
+
+- **`app/_layout.tsx`** - Importa el archivo `global.css` en el root layout
+
+- **`app.json`** - Configurado para usar Metro bundler:
+  ```json
+  "web": {
+    "bundler": "metro"
+  }
+  ```
+
+## 💻 Uso
+
+### Desarrollo
+
+```bash
+# Iniciar en modo desarrollo
+npm start
+
+# Iniciar en Android
+npm run android
+
+# Iniciar en iOS
+npm run ios
+
+# Iniciar en Web
+npm run web
+```
+
+### Estructura del Proyecto
+
+```
+MyMoney/
+├── app/                    # Rutas de la aplicación (Expo Router)
+│   ├── (tabs)/            # Grupo de tabs
+│   │   ├── index.tsx      # Pantalla principal
+│   │   └── explore.tsx    # Pantalla de exploración
+│   ├── _layout.tsx        # Layout raíz
+│   └── modal.tsx          # Modal
+├── components/            # Componentes reutilizables
+├── constants/             # Constantes y temas
+├── hooks/                 # Custom hooks
+├── global.css            # Estilos globales de Tailwind
+├── tailwind.config.js     # Configuración de Tailwind
+├── metro.config.js        # Configuración de Metro
+└── babel.config.js        # Configuración de Babel
+```
+
+## 🎨 Estilos con NativeWind
+
+Puedes usar clases de Tailwind CSS directamente en tus componentes:
+
+```tsx
+import { View, Text } from 'react-native';
+
+export default function MyComponent() {
+  return (
+    <View className="flex-1 items-center justify-center bg-slate-900">
+      <Text className="text-white text-4xl font-bold">
+        Hola NativeWind! 👋
+      </Text>
+    </View>
+  );
+}
+```
+
+## 📚 Recursos
+
+- [Documentación de NativeWind](https://www.nativewind.dev/docs/getting-started/installation) - Guía oficial de instalación
+- [Documentación de Expo](https://docs.expo.dev/) - Documentación completa de Expo
+- [Documentación de React Native](https://reactnative.dev/) - Guía de React Native
+- [Tailwind CSS](https://tailwindcss.com/docs) - Documentación de Tailwind CSS
+
+## 🙏 Agradecimientos
+
+Este proyecto fue posible gracias a la excelente documentación oficial de NativeWind. Para más detalles sobre la configuración, consulta la [guía de instalación oficial](https://www.nativewind.dev/docs/getting-started/installation).
+
+## 📝 Licencia
+
+Este proyecto es privado.
