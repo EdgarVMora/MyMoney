@@ -9,6 +9,7 @@ Aplicación de finanzas personales desarrollada con React Native, Expo Go y Nati
 - **Expo Router** - Sistema de navegación basado en archivos
 - **NativeWind v4** - Tailwind CSS para React Native
 - **TypeScript** - Tipado estático para JavaScript
+- **react-native-safe-area-context** - Manejo de áreas seguras en iOS y Android
 
 ## 📋 Requisitos Previos
 
@@ -109,16 +110,33 @@ Puedes usar clases de Tailwind CSS directamente en tus componentes:
 
 ```tsx
 import { View, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function MyComponent() {
   return (
-    <View className="flex-1 items-center justify-center bg-slate-900">
-      <Text className="text-white text-4xl font-bold">
-        Hola NativeWind! 👋
-      </Text>
-    </View>
+    <SafeAreaView className="flex-1 bg-slate-900">
+      <View className="flex-1 items-center justify-center">
+        <Text className="text-white text-4xl font-bold">
+          Hola NativeWind! 👋
+        </Text>
+      </View>
+    </SafeAreaView>
   );
 }
+```
+
+### ⚠️ Importante: SafeAreaView
+
+Este proyecto utiliza `SafeAreaView` de `react-native-safe-area-context` en lugar del `SafeAreaView` nativo de React Native. Esto es importante porque:
+
+- ✅ Funciona correctamente en **iOS y Android**
+- ✅ Respeta el notch, la barra de estado y las áreas seguras del sistema
+- ✅ Es más confiable y consistente entre plataformas
+- ✅ Es una dependencia requerida por NativeWind v4
+
+**Uso correcto:**
+```tsx
+import { SafeAreaView } from 'react-native-safe-area-context';
 ```
 
 ## 📚 Recursos
