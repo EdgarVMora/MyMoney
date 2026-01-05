@@ -9,9 +9,10 @@ interface InvestmentCardProps {
     amount: number;
     roi: number; // Return on Investment (ej. 10%)
     onDelete: (id: number) => void;
+    onEdit: (id: any) => void;
 }
 
-export default function InvestmentCard({ id, name, amount, roi, onDelete }: InvestmentCardProps) {
+export default function InvestmentCard({ id, name, amount, roi, onDelete, onEdit }: InvestmentCardProps) {
   // Calculamos la ganancia mensual estimada simple (roi anual / 12)
   const monthlyGain = (amount * (roi / 100)) / 12;
 
@@ -27,14 +28,23 @@ export default function InvestmentCard({ id, name, amount, roi, onDelete }: Inve
           </View>
         </View>
 
-        {/* 3. Botón de Eliminar */}
-        <TouchableOpacity 
-          onPress={() => onDelete(id)} 
-          className="p-2 -mr-2 -mt-2" // Márgenes negativos para ampliar el área táctil sin descuadrar
-        >
-          {/* Icono de basura en color rojo suave */}
-          <Ionicons name="trash-outline" size={20} color="#ef4444" />
-        </TouchableOpacity>
+        <View className="flex-row space-x-3 -mt-2 -mr-2">
+            {/* Botón Editar (Lápiz) */}
+            <TouchableOpacity 
+                onPress={() => onEdit({ id, name, amount, roi })} 
+                className="p-2"
+            >
+                <Ionicons name="pencil" size={18} color="#64748b" />
+            </TouchableOpacity>
+
+            {/* Botón Borrar (Basura) */}
+            <TouchableOpacity 
+                onPress={() => onDelete(id)} 
+                className="p-2"
+            >
+                <Ionicons name="trash-outline" size={20} color="#ef4444" />
+            </TouchableOpacity>
+        </View>
       </View>
 
       <Text className="text-slate-500 text-sm mt-2">Monto Invertido</Text>
