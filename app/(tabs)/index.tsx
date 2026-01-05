@@ -1,9 +1,13 @@
 import InvestmentCard from '@/components/InvestmentCard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import "../../global.css"; // Importante para NativeWind v4
+
+
+const STORAGE_KEY = '@my_money_portafolio_v1';
 
 export default function App() {
   // 1. ESTADO: Lista de inversiones. Usamos useState para poder agregar nuevas.
@@ -19,6 +23,48 @@ export default function App() {
   const [newName, setNewName] = useState('');
   const [newAmount, setNewAmount] = useState('');
   const [newRoi, setNewRoi] = useState('');
+
+  const [loading, setLoading] = useState(true);
+
+  // Función para cargar datos desde AsyncStorage
+  const loadData = useCallback(async () => {
+    try {
+      const jsonValue = await AsyncStorage.getItem(STORAGE_KEY);
+      if (jsonValue != null) {
+        // Si hay datos guardados, los cargamos
+        const savedPortfolio = JSON.parse(jsonValue);
+        setPortfolio(savedPortfolio);
+      }
+      // Si no hay datos, mantenemos los valores iniciales del useState
+    } catch (error) {
+      console.error('Error al cargar datos:', error);
+      // Si hay error, mantenemos los valores iniciales
+    } finally {
+      // Siempre marcamos loading como false cuando termine
+      setLoading(false);
+    }
+  }, []);
+
+  // Función para guardar datos en AsyncStorage
+  const saveData = useCallback(async (dataToSave: typeof portfolio) => {
+    try {
+      const jsonValue = JSON.stringify(dataToSave);
+      await AsyncStorage.setItem(STORAGE_KEY, jsonValue);
+    } catch (error) {
+      console.error('Error al guardar datos:', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    // Si estamos cargando todavía, no guardamos (para no sobrescribir con vacío)
+    if (!loading) {
+      saveData(portfolio);
+    }
+  }, [portfolio, loading, saveData]);
 
   // 4. LÓGICA: Función para guardar la nueva inversión
   const handleAddInvestment = () => {
@@ -46,6 +92,15 @@ export default function App() {
   };
 
   const totalInvested = portfolio.reduce((acc, item) => acc + item.amount, 0);
+
+  if (loading) {
+    return (
+      <View className="flex-1 justify-center items-center bg-slate-50">
+        <ActivityIndicator size="large" color="#000" />
+        <Text className="text-slate-500 mt-2">Cargando tus millones...</Text>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
