@@ -2,6 +2,7 @@
 // IMPORTS
 // ============================================================================
 import InvestmentCard from '@/components/InvestmentCard';
+import PortfolioChart from '@/components/PortafolioChart';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
@@ -237,6 +238,10 @@ export default function App() {
             </View>
           </View>
         </View>
+
+        {portfolio.length > 0 && (
+          <PortfolioChart data={portfolio} />
+        )}
 
         {/* Título de Sección: Mis Activos */}
         <Text className="text-xl font-bold text-slate-800 mb-4">Mis Activos</Text>
