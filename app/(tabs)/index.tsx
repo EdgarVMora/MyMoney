@@ -1,3 +1,6 @@
+// ============================================================================
+// IMPORTS
+// ============================================================================
 import InvestmentCard from '@/components/InvestmentCard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
@@ -6,46 +9,59 @@ import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, Touchable
 import { SafeAreaView } from 'react-native-safe-area-context';
 import "../../global.css"; // Importante para NativeWind v4
 
-
+// ============================================================================
+// CONSTANTES
+// ============================================================================
 const STORAGE_KEY = '@my_money_portafolio_v1';
 
+// ============================================================================
+// COMPONENTE PRINCIPAL
+// ============================================================================
 export default function App() {
-  // 1. ESTADO: Lista de inversiones. Usamos useState para poder agregar nuevas.
-  const [portfolio, setPortfolio] = useState([
-    { id: 1, name: 'S&P 500', amount: 50000, roi: 10 },
-    { id: 2, name: 'Cetes Directo', amount: 25000, roi: 11.5 },
-  ]);
-
-  // 2. ESTADO: Controla si la ventana de "Agregar" se ve o no.
+  // ========================================================================
+  // ESTADOS
+  // ========================================================================
+  
+  // Estado principal: Lista de inversiones del portafolio
+  const [portfolio, setPortfolio] = useState<any[]>([]);
+  
+  // Estado: Controla la visibilidad del modal de agregar inversión
   const [modalVisible, setModalVisible] = useState(false);
-
-  // 3. ESTADO: Formularios temporales. Aquí guardamos lo que el usuario escribe.
+  
+  // Estados: Valores temporales del formulario de nueva inversión
   const [newName, setNewName] = useState('');
   const [newAmount, setNewAmount] = useState('');
   const [newRoi, setNewRoi] = useState('');
-
+  
+  // Estado: Indica si los datos están cargando desde AsyncStorage
   const [loading, setLoading] = useState(true);
 
-  // Función para cargar datos desde AsyncStorage
+  // ========================================================================
+  // FUNCIONES DE PERSISTENCIA (AsyncStorage)
+  // ========================================================================
+  
+  /**
+   * Carga los datos del portafolio desde AsyncStorage al iniciar la app
+   * Si no hay datos guardados, mantiene el array vacío inicial
+   */
   const loadData = useCallback(async () => {
     try {
       const jsonValue = await AsyncStorage.getItem(STORAGE_KEY);
       if (jsonValue != null) {
-        // Si hay datos guardados, los cargamos
         const savedPortfolio = JSON.parse(jsonValue);
         setPortfolio(savedPortfolio);
       }
-      // Si no hay datos, mantenemos los valores iniciales del useState
     } catch (error) {
       console.error('Error al cargar datos:', error);
-      // Si hay error, mantenemos los valores iniciales
     } finally {
-      // Siempre marcamos loading como false cuando termine
-      setLoading(false);
+      setLoading(false); // Siempre marcamos loading como false cuando termine
     }
   }, []);
 
-  // Función para guardar datos en AsyncStorage
+  /**
+   * Guarda el portafolio actual en AsyncStorage
+   * Se ejecuta automáticamente cuando el portafolio cambia
+   */
   const saveData = useCallback(async (dataToSave: typeof portfolio) => {
     try {
       const jsonValue = JSON.stringify(dataToSave);
@@ -55,44 +71,99 @@ export default function App() {
     }
   }, []);
 
+  // ========================================================================
+  // EFFECTS (useEffect)
+  // ========================================================================
+  
+  // Effect: Carga los datos al montar el componente (solo una vez)
   useEffect(() => {
     loadData();
   }, [loadData]);
 
+  // Effect: Guarda automáticamente cuando el portafolio cambia
+  // Solo guarda si ya terminó de cargar (evita sobrescribir con datos vacíos)
   useEffect(() => {
-    // Si estamos cargando todavía, no guardamos (para no sobrescribir con vacío)
     if (!loading) {
       saveData(portfolio);
     }
   }, [portfolio, loading, saveData]);
 
-  // 4. LÓGICA: Función para guardar la nueva inversión
+  // ========================================================================
+  // FUNCIONES DE MANEJO DE EVENTOS
+  // ========================================================================
+  
+  /**
+   * Maneja la adición de una nueva inversión al portafolio
+   * Valida que todos los campos estén llenos antes de agregar
+   */
   const handleAddInvestment = () => {
-    // Validacion simple: si algo está vacío, soltamos una alerta nativa
+    // Validación: Verifica que todos los campos estén llenos
     if (!newName || !newAmount || !newRoi) {
       Alert.alert("Error", "Por favor llena todos los campos");
       return;
     }
 
+    // Crea el nuevo objeto de inversión
     const newInvestment = {
-      id: Date.now(), // Usamos la hora como ID único temporal
+      id: Date.now(), // ID único basado en timestamp
       name: newName,
-      amount: parseFloat(newAmount), // Convertimos texto a número
+      amount: parseFloat(newAmount), // Convierte string a número
       roi: parseFloat(newRoi),
     };
 
-    // Actualizamos la lista: Todo lo anterior (...) + lo nuevo
+    // Actualiza el portafolio: agrega la nueva inversión al array existente
     setPortfolio([...portfolio, newInvestment]);
 
-    // Limpiamos los inputs y cerramos el modal
+    // Limpia el formulario y cierra el modal
     setNewName('');
     setNewAmount('');
     setNewRoi('');
     setModalVisible(false);
   };
 
+  /**
+   * Maneja la eliminación de una inversión del portafolio
+   * Muestra un diálogo de confirmación antes de eliminar
+   */
+  const handleDelete = (id: number) => {
+    Alert.alert(
+      "Eliminar Inversión",
+      "¿Estás seguro de que quieres eliminar este activo?",
+      [
+        {
+          text: "Cancelar",
+          style: "cancel"
+        },
+        { 
+          text: "Eliminar", 
+          style: "destructive", // Estilo destructivo (rojo en iOS)
+          onPress: () => {
+            // Filtra el array: mantiene todos los items EXCEPTO el que tiene este ID
+            const updatedPortfolio = portfolio.filter(item => item.id !== id);
+            setPortfolio(updatedPortfolio);
+          }
+        }
+      ]
+    );
+  };
+
+  // ========================================================================
+  // CÁLCULOS DERIVADOS
+  // ========================================================================
+  
+  // Calcula el total invertido sumando todos los montos del portafolio
   const totalInvested = portfolio.reduce((acc, item) => acc + item.amount, 0);
 
+  // Calcula el ingreso pasivo mensual total
+  // Fórmula: Para cada inversión: (monto * ROI anual) / 12 meses
+  const totalMonthlyReturn = portfolio.reduce((acc, item) => {
+    const monthlyReturn = (item.amount * item.roi) / 100 / 12;
+    return acc + monthlyReturn;
+  }, 0);
+
+  // ========================================================================
+  // RENDER CONDICIONAL: Pantalla de carga
+  // ========================================================================
   if (loading) {
     return (
       <View className="flex-1 justify-center items-center bg-slate-50">
@@ -102,103 +173,145 @@ export default function App() {
     );
   }
 
+  // ========================================================================
+  // RENDER PRINCIPAL
+  // ========================================================================
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
-      <ScrollView className="px-5 pt-10">
-        <View className="mb-8">
-          <Text className="text-slate-400 text-lg">Balance Total</Text>
-          <Text className="text-4xl font-black text-slate-900">
+      {/* ================================================================
+          CONTENIDO PRINCIPAL (ScrollView)
+          ================================================================ */}
+      <ScrollView className="px-5 pt-6">
+        
+        {/* Encabezado: Balance Total y Resumen Mensual */}
+        <View className="mb-8 mt-4">
+          <Text className="text-slate-500 text-lg mb-1">Balance Total</Text>
+          <Text className="text-4xl font-black text-slate-900 mb-4">
             ${totalInvested.toLocaleString('en-US')}
           </Text>
+
+          {/* Tarjeta de Resumen: Ingreso Pasivo Mensual */}
+          <View className="bg-slate-900 p-4 rounded-xl flex-row justify-between items-center shadow-lg shadow-blue-900/20">
+            <View>
+              <Text className="text-slate-400 text-xs font-medium uppercase tracking-wider">
+                Ingreso Pasivo Mensual
+              </Text>
+              <Text className="text-white text-xl font-bold mt-1">
+                +${totalMonthlyReturn.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </Text>
+            </View>
+          </View>
         </View>
 
+        {/* Título de Sección: Mis Activos */}
         <Text className="text-xl font-bold text-slate-800 mb-4">Mis Activos</Text>
 
-        {/* Renderizado dinámico basado en el Estado 'portfolio' */}
-        {portfolio.map((item) => (
-          <InvestmentCard 
-            key={item.id}
-            name={item.name}
-            amount={item.amount}
-            roi={item.roi}
-          />
-        ))}
+        {/* Lista de Inversiones o Estado Vacío */}
+        {portfolio.length === 0 ? (
+          // Estado vacío: Muestra mensaje cuando no hay inversiones
+          <View className="items-center py-10 opacity-50">
+            <Text className="text-4xl mb-2">💸</Text>
+            <Text className="text-slate-500 text-center">
+              No tienes inversiones.{'\n'}Agrega una para empezar.
+            </Text>
+          </View>
+        ) : (
+          // Lista de inversiones: Renderiza cada InvestmentCard
+          portfolio.map((item) => (
+            <InvestmentCard 
+              key={item.id}
+              id={item.id}
+              name={item.name}
+              amount={item.amount}
+              roi={item.roi}
+              onDelete={handleDelete}
+            />
+          ))
+        )}
 
-        <View className="h-20" />
+        {/* Espaciado al final para que el scroll no se corte */}
+        <View className="h-28" />
       </ScrollView>
 
-      {/* --- BOTÓN FLOTANTE (FAB) --- */}
-      {/* absolute: Lo saca del flujo normal. bottom-10 right-5: Lo pega a la esquina */}
+      {/* ================================================================
+          BOTÓN FLOTANTE (FAB - Floating Action Button)
+          ================================================================ */}
       <TouchableOpacity 
         onPress={() => setModalVisible(true)}
-        className="absolute bottom-10 right-5 bg-black w-16 h-16 rounded-full items-center justify-center shadow-lg"
+        className="absolute bottom-10 right-5 bg-black w-16 h-16 rounded-full items-center justify-center shadow-lg shadow-slate-900/30 active:scale-95 transition-transform"
       >
-        {/* El signo de más (+) hecho texto simple */}
         <Text className="text-white text-3xl font-light">+</Text>
       </TouchableOpacity>
 
-      {/* --- MODAL (FORMULARIO) --- */}
+      {/* ================================================================
+          MODAL: Formulario para Agregar Nueva Inversión
+          ================================================================ */}
       <Modal
-        animationType="slide" // Sube desde abajo como una tarjeta nativa
-        transparent={true}    // Permite ver el fondo borroso o dimmed
+        animationType="slide"
+        transparent={true}
         visible={modalVisible}
-        onRequestClose={() => setModalVisible(false)} // Botón "atrás" en Android
+        onRequestClose={() => setModalVisible(false)}
       >
-        {/* Fondo semitransparente para enfocar la atención */}
+        {/* Fondo semitransparente */}
         <View className="flex-1 justify-end bg-black/50">
-          
-          {/* Contenedor Blanco del Formulario */}
-          <View className="bg-white rounded-t-3xl p-6 h-[60%]">
-            <Text className="text-xl font-bold mb-6 text-center">Nueva Inversión</Text>
+          {/* Contenedor del formulario */}
+          <View className="bg-white rounded-t-3xl p-6 h-[65%]">
+            {/* Header del modal: Título y botón de cerrar */}
+            <View className="flex-row justify-between items-center mb-6">
+              <Text className="text-xl font-bold text-slate-800">Nueva Inversión</Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Text className="text-slate-400 text-lg">✕</Text>
+              </TouchableOpacity>
+            </View>
 
-            {/* INPUT: Nombre */}
+            {/* Campo: Nombre del activo */}
             <Text className="mb-2 font-semibold text-slate-600">Nombre del activo</Text>
             <TextInput 
-              className="bg-slate-100 p-4 rounded-xl mb-4 text-lg"
-              placeholder="Ej. Tesla, Bonos..."
+              className="bg-slate-100 p-4 rounded-xl mb-4 text-lg border border-transparent focus:border-slate-300"
+              placeholder="Ej. Tesla, Cetes..."
+              placeholderTextColor="#94a3b8"
               value={newName}
-              onChangeText={setNewName} // En React Native es onChangeText, no onChange
+              onChangeText={setNewName}
             />
 
-            {/* INPUT: Monto */}
-            <Text className="mb-2 font-semibold text-slate-600">Monto Invertido ($)</Text>
-            <TextInput 
-              className="bg-slate-100 p-4 rounded-xl mb-4 text-lg"
-              placeholder="0.00"
-              keyboardType="numeric" // Teclado solo números
-              value={newAmount}
-              onChangeText={setNewAmount}
-            />
+            {/* Campos en fila: Monto e Interés */}
+            <View className="flex-row space-x-4">
+              {/* Campo: Monto invertido */}
+              <View className="flex-1">
+                <Text className="mb-2 font-semibold text-slate-600">Monto ($)</Text>
+                <TextInput 
+                  className="bg-slate-100 p-4 rounded-xl mb-4 text-lg"
+                  placeholder="0.00"
+                  keyboardType="numeric"
+                  value={newAmount}
+                  onChangeText={setNewAmount}
+                />
+              </View>
+              {/* Campo: Interés anual */}
+              <View className="flex-1">
+                <Text className="mb-2 font-semibold text-slate-600">Interés (%)</Text>
+                <TextInput 
+                  className="bg-slate-100 p-4 rounded-xl mb-4 text-lg"
+                  placeholder="10"
+                  keyboardType="numeric"
+                  value={newRoi}
+                  onChangeText={setNewRoi}
+                />
+              </View>
+            </View>
 
-            {/* INPUT: ROI */}
-            <Text className="mb-2 font-semibold text-slate-600">Interés Anual (%)</Text>
-            <TextInput 
-              className="bg-slate-100 p-4 rounded-xl mb-6 text-lg"
-              placeholder="Ej. 10"
-              keyboardType="numeric"
-              value={newRoi}
-              onChangeText={setNewRoi}
-            />
-
-            {/* Botón Guardar */}
+            {/* Botón: Guardar inversión */}
             <TouchableOpacity 
               onPress={handleAddInvestment}
-              className="bg-black p-4 rounded-xl items-center mb-3"
+              className="bg-black p-4 rounded-xl items-center mt-4 shadow-lg shadow-slate-900/20"
             >
               <Text className="text-white font-bold text-lg">Guardar Inversión</Text>
-            </TouchableOpacity>
-
-            {/* Botón Cancelar */}
-            <TouchableOpacity 
-              onPress={() => setModalVisible(false)}
-              className="p-3 items-center"
-            >
-              <Text className="text-slate-500 font-semibold">Cancelar</Text>
             </TouchableOpacity>
           </View>
         </View>
       </Modal>
 
+      {/* StatusBar: Barra de estado del sistema */}
       <StatusBar style="dark" />
     </SafeAreaView>
   );
