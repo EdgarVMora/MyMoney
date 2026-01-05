@@ -36,6 +36,8 @@ export default function App() {
   // Estado: Indica si los datos están cargando desde AsyncStorage
   const [loading, setLoading] = useState(true);
 
+  //Estado: Indica si se está editando una inversión
+  const [editingId, setEditingId] = useState<number | null>(null);
   // ========================================================================
   // FUNCIONES DE PERSISTENCIA (AsyncStorage)
   // ========================================================================
@@ -111,8 +113,23 @@ export default function App() {
       roi: parseFloat(newRoi),
     };
 
-    // Actualiza el portafolio: agrega la nueva inversión al array existente
-    setPortfolio([...portfolio, newInvestment]);
+    if (editingId) {
+      // MODO EDICIÓN: Buscamos y actualizamos
+      const updatedPortfolio = portfolio.map((item) => {
+        if (item.id === editingId) {
+          return {
+            ...item,
+            name: newName,
+            amount: parseFloat(newAmount),
+            roi: parseFloat(newRoi),
+          };
+        }
+        return item; // Los demás se quedan igual
+      });
+      setPortfolio(updatedPortfolio);
+    } else {
+      setPortfolio([...portfolio, newInvestment]);
+    }
 
     // Limpia el formulario y cierra el modal
     setNewName('');
@@ -145,6 +162,24 @@ export default function App() {
         }
       ]
     );
+  };
+
+  // Función para abrir el modal
+  const handleOpenModal = (itemToEdit?: any) => {
+    if (itemToEdit) {
+      // MODO EDICIÓN: Llenamos los inputs con los datos de la tarjeta
+      setEditingId(itemToEdit.id);
+      setNewName(itemToEdit.name);
+      setNewAmount(itemToEdit.amount.toString());
+      setNewRoi(itemToEdit.roi.toString());
+    } else {
+      // MODO CREACIÓN: Limpiamos todo
+      setEditingId(null);
+      setNewName('');
+      setNewAmount('');
+      setNewRoi('');
+    }
+    setModalVisible(true);
   };
 
   // ========================================================================
@@ -225,6 +260,7 @@ export default function App() {
               amount={item.amount}
               roi={item.roi}
               onDelete={handleDelete}
+              onEdit={handleOpenModal}
             />
           ))
         )}
@@ -237,7 +273,7 @@ export default function App() {
           BOTÓN FLOTANTE (FAB - Floating Action Button)
           ================================================================ */}
       <TouchableOpacity 
-        onPress={() => setModalVisible(true)}
+        onPress={() => handleOpenModal()}
         className="absolute bottom-10 right-5 bg-black w-16 h-16 rounded-full items-center justify-center shadow-lg shadow-slate-900/30 active:scale-95 transition-transform"
       >
         <Text className="text-white text-3xl font-light">+</Text>
@@ -257,12 +293,12 @@ export default function App() {
           {/* Contenedor del formulario */}
           <View className="bg-white rounded-t-3xl p-6 h-[65%]">
             {/* Header del modal: Título y botón de cerrar */}
-            <View className="flex-row justify-between items-center mb-6">
-              <Text className="text-xl font-bold text-slate-800">Nueva Inversión</Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Text className="text-slate-400 text-lg">✕</Text>
-              </TouchableOpacity>
-            </View>
+            <Text className="text-xl font-bold mb-6 text-center">
+              {editingId ? 'Editar Inversión' : 'Nueva Inversión'} 🟡
+            </Text>
+            <TouchableOpacity onPress={() => setModalVisible(false)}>
+              <Text className="text-slate-400 text-lg">✕</Text>
+            </TouchableOpacity>
 
             {/* Campo: Nombre del activo */}
             <Text className="mb-2 font-semibold text-slate-600">Nombre del activo</Text>
@@ -305,7 +341,9 @@ export default function App() {
               onPress={handleAddInvestment}
               className="bg-black p-4 rounded-xl items-center mt-4 shadow-lg shadow-slate-900/20"
             >
-              <Text className="text-white font-bold text-lg">Guardar Inversión</Text>
+              <Text className="text-white font-bold text-lg">
+                {editingId ? 'Actualizar' : 'Guardar Inversión'} 🟡
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
