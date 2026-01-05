@@ -2,6 +2,7 @@
 // IMPORTS
 // ============================================================================
 import InvestmentCard from '@/components/InvestmentCard';
+import MarketTicker from '@/components/MarketTicker';
 import PortfolioChart from '@/components/PortafolioChart';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
@@ -218,6 +219,7 @@ export default function App() {
           CONTENIDO PRINCIPAL (ScrollView)
           ================================================================ */}
       <ScrollView className="px-5 pt-6">
+      <MarketTicker />
         
         {/* Encabezado: Balance Total y Resumen Mensual */}
         <View className="mb-8 mt-4">
