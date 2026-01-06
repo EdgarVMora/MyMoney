@@ -1,30 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 // 🟡 Importamos nuestro servicio nuevo
-import { getMarketPrices } from '../services/cryptoApi';
 
-export default function MarketTicker() {
-  const [coins, setCoins] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  // 🟡 USE EFFECT: Se ejecuta al nacer el componente
-  useEffect(() => {
-    fetchPrices();
-  }, []);
-
-  const fetchPrices = async () => {
-    const data = await getMarketPrices();
-    setCoins(data);
-    setLoading(false);
-  };
-
-  if (loading) {
-    return (
-      <View className="h-16 justify-center items-center">
-        <ActivityIndicator size="small" color="#94a3b8" />
-      </View>
-    );
+interface MarketTickerProps {
+    coins: any[];
+    loading: boolean;
   }
+
+export default function MarketTicker({ coins, loading }: MarketTickerProps) {
+  
+    if (loading) {
+      return (
+        <View className="h-16 justify-center items-center">
+          <ActivityIndicator size="small" color="#94a3b8" />
+        </View>
+      );
+    }
 
   return (
     <View className="mb-6">
