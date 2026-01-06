@@ -4,10 +4,12 @@
 import InvestmentCard from '@/components/InvestmentCard';
 import MarketTicker from '@/components/MarketTicker';
 import PortfolioChart from '@/components/PortafolioChart';
+import { getMarketPrices } from '@/services/cryptoApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import "../../global.css"; // Importante para NativeWind v4
 
@@ -40,6 +42,10 @@ export default function App() {
 
   //Estado: Indica si se está editando una inversión
   const [editingId, setEditingId] = useState<number | null>(null);
+
+  // Estados para manejar el Mercado (Crypto)
+  const [coins, setCoins] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false); 
   // ========================================================================
   // FUNCIONES DE PERSISTENCIA (AsyncStorage)
   // ========================================================================
@@ -48,7 +54,7 @@ export default function App() {
    * Carga los datos del portafolio desde AsyncStorage al iniciar la app
    * Si no hay datos guardados, mantiene el array vacío inicial
    */
-  const loadData = useCallback(async () => {
+  const loadLocalPortfolio = useCallback(async () => {
     try {
       const jsonValue = await AsyncStorage.getItem(STORAGE_KEY);
       if (jsonValue != null) {
@@ -61,6 +67,14 @@ export default function App() {
       setLoading(false); // Siempre marcamos loading como false cuando termine
     }
   }, []);
+
+  const fetchAllData = async () => {
+    // 1. Cargamos Portfolio (Local)
+    await loadLocalPortfolio();
+    // 2. Cargamos Precios (API)
+    const marketData = await getMarketPrices();
+    setCoins(marketData);
+  };
 
   /**
    * Guarda el portafolio actual en AsyncStorage
@@ -81,8 +95,8 @@ export default function App() {
   
   // Effect: Carga los datos al montar el componente (solo una vez)
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    fetchAllData();
+  }, []);
 
   // Effect: Guarda automáticamente cuando el portafolio cambia
   // Solo guarda si ya terminó de cargar (evita sobrescribir con datos vacíos)
@@ -95,6 +109,13 @@ export default function App() {
   // ========================================================================
   // FUNCIONES DE MANEJO DE EVENTOS
   // ========================================================================
+  
+  const onRefresh = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setRefreshing(true); // Activa el spinner nativo
+    await fetchAllData(); // Espera a que bajen los datos nuevos
+    setRefreshing(false); // Apaga el spinner
+  };
   
   /**
    * Maneja la adición de una nueva inversión al portafolio
@@ -158,6 +179,7 @@ export default function App() {
           style: "destructive", // Estilo destructivo (rojo en iOS)
           onPress: () => {
             // Filtra el array: mantiene todos los items EXCEPTO el que tiene este ID
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             const updatedPortfolio = portfolio.filter(item => item.id !== id);
             setPortfolio(updatedPortfolio);
           }
@@ -218,8 +240,16 @@ export default function App() {
       {/* ================================================================
           CONTENIDO PRINCIPAL (ScrollView)
           ================================================================ */}
-      <ScrollView className="px-5 pt-6">
-      <MarketTicker />
+      <ScrollView className="px-5 pt-6"
+      
+      // 🟡 NUEVO: Aquí activamos la magia del Pull-to-Refresh
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#000" />
+        }
+      >
+        
+        {/* 🟡 MODIFICADO: Ahora le pasamos los datos desde el padre */}
+        <MarketTicker coins={coins} loading={refreshing && coins.length === 0} />
         
         {/* Encabezado: Balance Total y Resumen Mensual */}
         <View className="mb-8 mt-4">
